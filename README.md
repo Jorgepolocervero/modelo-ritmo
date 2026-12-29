@@ -1,57 +1,49 @@
-# ¿A qué ritmo voy a salir? — Mi primer modelo de inferencia
+# ¿A qué ritmo voy a salir?
 
-## El problema
-Predecir el ritmo medio (min/km) de una salida a correr a partir de la
-distancia, el desnivel y el pulso medio, antes de hacerla.
+Proyecto didáctico para explorar modelos que estiman el ritmo medio de una carrera. Incluye datos de práctica, visualizaciones y tres notebooks que avanzan desde una regresión lineal hasta la preparación de una exportación de Strava.
 
-## Los datos
-48 salidas (conjunto de práctica realista, en `carreras_ejemplo_leccion1.csv`).
-Pendiente: repetir el análisis con mi historial real de Strava
-(710 actividades) cuando la exportación esté disponible.
+## Datos
 
-## El modelo
-Regresión lineal (scikit-learn). Entrenamiento con el 75 % de las salidas
-y examen con el 25 % restante, que el modelo no ve al entrenar.
+`carreras_ejemplo_leccion1.csv` contiene 48 salidas de práctica con fecha, distancia, desnivel, pulso medio y ritmo. No es el historial real del corredor. El README original dejaba pendiente repetir el análisis con 710 actividades de Strava; esa exportación todavía debe incorporarse localmente siguiendo la lección 3.
 
-## El resultado
-MAE = 0,32 min/km (unos 19 s/km), frente a 1,05 min/km prediciendo
-siempre la media. El modelo gana a la predicción tonta por más del
-triple: sirve para estimar el ritmo de una carrera nueva, no para
-clavar una marca al segundo.
+## Recorrido
 
-## Qué aprendí
-- Hay que separar las salidas en «entrenar» y «probar»: si el modelo se
-  examina con los mismos datos que estudió, se sobreajusta y el error
-  sale engañosamente bueno.
-- El MAE se lee en las mismas unidades que lo que predices: 0,32 min/km
-  son 19 s/km de error medio. En una maratón eso es un margen de unos
-  13 minutos: bueno para planificar, insuficiente para prometer una marca.
-- El desnivel es de lo que más mueve el ritmo. Y ojo: los coeficientes
-  no se comparan tal cual, porque cada uno va en su unidad (por metro,
-  por km, por pulsación); hay que multiplicarlos por cuánto varía de
-  verdad cada variable.
+### 1. Primer modelo
 
-## Práctica puente: el segundo modelo (árboles y bosque)
+Abre [`01-mi-primer-modelo.ipynb`](01-mi-primer-modelo.ipynb). Presenta una regresión lineal con distancia, desnivel y pulso medio. Separa al azar el 75 % de las salidas para entrenar y el 25 % para probar.
 
-Mismo problema, mismos datos y el mismo examen (36 salidas para entrenar
-y 12 para probar). Se comparan cinco formas de predecir el ritmo:
+El resultado que acompaña a esta práctica es un MAE de **0,32 min/km** (unos 19 segundos por kilómetro), frente a **1,05 min/km** al predecir siempre la media. El ejercicio introduce la separación entre entrenamiento y prueba, la lectura del MAE y la interpretación de coeficientes con unidades distintas.
 
-| Modelo | MAE en prueba (min/km) |
-| --- | --- |
+### 2. Árboles y bosque
+
+Abre [`02-practica-puente-segundo-modelo.ipynb`](02-practica-puente-segundo-modelo.ipynb). Compara, con 36 salidas para entrenar y 12 para probar, la predicción por la media, la regresión lineal, dos árboles y un bosque aleatorio.
+
+| Modelo | MAE de prueba (min/km) |
+| --- | ---: |
 | Siempre la media | 1,05 |
 | Regresión lineal | 0,32 |
-| Árbol de decisión sin límite | 0,34 |
-| Árbol con max_depth=3 | 0,30 |
-| Bosque aleatorio (100 árboles) | 0,27 |
+| Árbol sin límite | 0,34 |
+| Árbol con `max_depth=3` | 0,30 |
+| Bosque aleatorio de 100 árboles | 0,27 |
 
-El detalle está en `practica-puente-segundo-modelo.ipynb`, ejecutado.
+La práctica muestra el sobreajuste: el árbol sin límite memoriza el entrenamiento y luego rinde peor en datos no vistos. Los resultados de esta práctica usan esa partición y no deben compararse directamente con las métricas de la lección 3.
 
-### Qué aprendí
+### 3. Evolución, planificación y Strava
 
-El árbol sin límite saca 0,0 de error en entrenamiento porque memoriza
-las carreras, y en el examen real cae a 0,34: eso es sobreajuste. Al
-limitarlo (max_depth=3) su error de entrenamiento sube a 0,20, pero el
-de prueba mejora a 0,30 y gana a la regresión lineal. El bosque, que
-promedia 100 árboles, es el mejor en datos nuevos: 0,27. No gana el
-modelo que más se ajusta a lo que ya vio; gana el que mejor acierta en
-lo que no ha visto.
+Abre [`03-modelo-ritmo-con-strava.ipynb`](03-modelo-ritmo-con-strava.ipynb). Incluye gráficos cronológicos de ritmo y pulso, histogramas y entradas normalizadas por fecha. Compara modelos con una separación cronológica de entrenamiento, validación y prueba; también permite introducir distancia y desnivel para obtener una estimación de ritmo y tiempo total.
+
+El ritmo estimado es una referencia basada en los datos disponibles, no una recomendación de ritmo objetivo. El pulso medio no se usa para la estimación previa a la salida, porque solo se conoce después de correr. El desnivel positivo acumulado por distancia sirve como aproximación de la exigencia de la ruta, pero no describe las pendientes de cada tramo.
+
+## Incorporar datos de Strava
+
+1. Solicita una exportación de la cuenta desde la web de Strava, en **Configuración → Mi cuenta → Descargar tus datos**.
+2. Descomprime el archivo y coloca `activities.csv` en `datos_strava/activities.csv`.
+3. En el capítulo de Strava del tercer notebook, revisa los nombres de las columnas y las unidades. Ajusta el mapa si el CSV no usa los nombres esperados.
+4. Ejecuta las celdas de preparación. Se guardará `datos_strava/carreras_modelo.csv`.
+5. Reinicia el kernel y ejecuta el notebook desde arriba; cargará automáticamente el CSV preparado.
+
+La carpeta `datos_strava/` está en `.gitignore` para no incluir datos personales en Git. La importación real todavía no está verificada con una exportación de Strava en este workspace.
+
+## Requisitos
+
+Python, Jupyter, pandas, matplotlib y scikit-learn.
